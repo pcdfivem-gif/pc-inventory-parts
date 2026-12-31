@@ -530,11 +530,13 @@ render=function(){
 function simpleDashboard(){
  const total=state.products.reduce((a,p)=>a+p.quantity,0);
  const sold=state.products.filter(p=>p.quantity===0).length;
+ const low=state.products.filter(p=>p.quantity>0&&p.quantity<=2).length;
  const revenue=state.sales.reduce((a,s)=>a+s.quantity*s.price,0);
  const recent=[...state.products].sort((a,b)=>b.created-a.created).slice(0,6);
  const stats=[['inventory',total,'Items in stock'],['chip',state.products.length,'Products'],['inventory',sold,'Sold out'],['database',revenue.toFixed(2),'Sales total']];
  return pageHead('Dashboard','Your inventory and sales at a glance.',actionButton('Add part','add'))+
  '<section class="stats">'+stats.map(([i,v,l])=>'<div class="stat"><div class="staticon">'+ico(i)+'</div><div class="statvalue">'+v+'</div><div class="statlabel">'+l+'</div></div>').join('')+'</section>'+
+ (low?'<div class="notice">'+low+' low-stock product'+(low===1?'':'s')+' <button class="linkbtn" data-action="low">Review inventory '+ico('arrow')+'</button></div>':'')+
  '<section><div class="sectionhead"><div><h2>Recent parts</h2><p>Latest products in your inventory</p></div><button class="linkbtn" data-nav="Inventory">View inventory '+ico('arrow')+'</button></div><div class="panel">'+
  (recent.length?'<div class="items">'+recent.map(p=>itemRow(p,false)).join('')+'</div>':empty('inventory','No parts yet','Add a part to start your inventory.','Add a part','add'))+'</div></section>'+
  '<section class="categorysection"><div class="sectionhead"><div><h2>Categories</h2></div><button class="linkbtn" data-nav="Categories">View all '+ico('arrow')+'</button></div><div class="catgrid">'+state.categories.slice(0,5).map(catCard).join('')+'</div></section>';
@@ -708,7 +710,8 @@ async function askAssistant(text){
   if(!proposed&&localEngine){
    const context={categories:state.categories,products:state.products.map(p=>({name:p.name,brand:p.brand,model:p.model,quantity:p.quantity,price:p.price,category:p.category,location:p.location}))};
    const system='You are a PC inventory assistant. Return one JSON object only. For changes use action and fields. Allowed actions: add_category(name), rename_category(name,newName), add_product(name,category,quantity,price,location), set_quantity(name,quantity), set_price(name,price), sell(name,quantity,price), delete_product(name). Use action "reply" and field "text" for questions or unclear requests. Never invent existing products. Ask for clarification when ambiguous. Inventory: '+JSON.stringify(context);
-   const result=await localEngine.chat.completions.create({messages:[{role:'system',content:system},{role:'user',content:text}],temperature:0.1,max_tokens:300});
+   const history=chatMessages.slice(0,-1).slice(-6).map(m=>({role:m.role,content:m.text+(m.proposal?' '+describeProposal(m.proposal):'')}));
+   const result=await localEngine.chat.completions.create({messages:[{role:'system',content:system},...history,{role:'user',content:text}],temperature:0.1,max_tokens:300});
    const raw=result.choices[0].message.content||'';
    const start=raw.indexOf('{'),end=raw.lastIndexOf('}');
    const parsed=JSON.parse(raw.slice(start,end+1));
