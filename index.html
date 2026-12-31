@@ -40,6 +40,44 @@
 .notice,.duplicate{background:#2c2822;border-color:#584a36;color:#ddc39f}
 .dot{background:#91a9c5;box-shadow:none}
 .hero h1{letter-spacing:-1.6px}
+/* A quiet, compact workspace */
+:root{--bg:#111214;--side:#151618;--panel:#191a1d;--line:#2c2e32;--muted:#a0a3ab;--text:#eceef1;--accent:#9eb7dc;--bright:#5475a8}
+body,.main{background:var(--bg)}
+.sidebar{background:#141517;border-color:var(--line)}
+.topbar{background:#151618;border-color:var(--line)}
+.brandmark,.primary{background:#5275a9;border-color:#6484b2;box-shadow:none}
+.primary:hover{background:#6384b5}
+.nav button.active,.nav button:hover{background:#252b35;color:#c5d5eb;box-shadow:none}
+.nav button.active{box-shadow:inset 2px 0 #91add4}
+.panel,.stat,.catcard,.groupcard,.data-card{background:var(--panel);border-color:var(--line);box-shadow:none}
+.stat .staticon,.stat:nth-child(2) .staticon,.stat:nth-child(3) .staticon,.stat:nth-child(4) .staticon,.footicon,.emptyicon{background:#262c35;color:#a8bdd9;border-color:#343d4a}
+.stat{min-height:110px}
+.stats{margin:0 0 28px}
+.pagehead{margin-bottom:20px}
+.catart{background:transparent}
+.catcard{padding:10px 13px}
+.catart{height:52px}
+.catart svg{height:49px}
+.sidebarfoot,.tag,.toast{background:#20242a;border-color:#303741;color:#b5c5dc}
+.sectionhead h2,.pagehead h1{letter-spacing:-.7px}
+.btn,.iconbtn,.qty button,input,select,textarea,.searchbox{border-color:#34373d}
+.modal{background:#1b1c20;border-color:#373a40}
+.soldtag{display:inline-block;font-size:11px;color:#c8b9a2;background:#302a23;padding:2px 7px;border-radius:5px}
+.sales-summary{padding:18px;margin:0 0 24px;display:flex;flex-direction:column;gap:3px}
+.sales-summary strong{font-size:28px;letter-spacing:-1px}
+.assistant-panel{max-width:850px;display:flex;flex-direction:column}
+.assistantbar{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:15px 18px}
+.chatlog{height:clamp(280px,48vh,580px);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:85%;border:1px solid #30343a;background:#202227;border-radius:12px;padding:10px 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble small{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}
+.bubble.user{align-self:flex-end;background:#26344a;border-color:#354962}
+.proposal{margin-top:10px;padding-top:9px;border-top:1px solid #3b414b}
+.proposal .btn{margin-top:8px;padding:6px 12px}
+.chatinput{display:flex;gap:8px;border-top:1px solid var(--line);padding:13px}
+.chatinput input{flex:1}
+.aihelp{max-width:850px}
+@media(max-width:600px){.assistantbar{align-items:flex-start;flex-direction:column}.bubble{max-width:95%}}
+
 </style>
 </head>
 <body>
@@ -117,7 +155,7 @@ function normalizeState(s){
   const category=String(p.category||'Other Accessories').trim(), location=String(p.location||'').trim();
   if(!categories.includes(category)) categories.push(category);
   if(location&&!locations.includes(location)) locations.push(location);
-  return {id:uid(),name:String(p.name).trim(),category,brand:String(p.brand||''),model:String(p.model||''),quantity:Math.max(0,Math.floor(Number(p.quantity)||0)),price:Math.max(0,Number(p.price)||0),location,description:String(p.description||''),image:typeof p.image==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/i.test(p.image)?p.image:'',created:Number(p.created)||Date.now()};
+  return {id:typeof p.id==='string'&&/^[a-zA-Z0-9-]+$/.test(p.id)?p.id:uid(),name:String(p.name).trim(),category,brand:String(p.brand||''),model:String(p.model||''),quantity:Math.max(0,Math.floor(Number(p.quantity)||0)),price:Math.max(0,Number(p.price)||0),location,description:String(p.description||''),image:typeof p.image==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/i.test(p.image)?p.image:'',created:Number(p.created)||Date.now()};
  });
  const trash=Array.isArray(s.trash)&&s.trash.length?normalizeState({products:s.trash}).products:[];
  return {products,categories,locations:[...new Set(locations)],trash};
@@ -359,7 +397,12 @@ function applyImport(replace){
  if(!pendingImport)return;
  if(replace)state=pendingImport;
  else{
+  const used=new Set([...state.products,...state.trash].map(p=>p.id));
+  const remap=new Map();
+  pendingImport.products.forEach(p=>{const old=p.id;if(used.has(p.id))p.id=uid();used.add(p.id);remap.set(old,p.id);});
   state.products.push(...pendingImport.products);
+  state.sales=state.sales||[];
+  state.sales.push(...(pendingImport.sales||[]).map(s=>({...s,id:uid(),productId:remap.get(s.productId)||s.productId}))); 
   state.categories=[...new Set([...state.categories,...pendingImport.categories])];
   state.locations=[...new Set([...state.locations,...pendingImport.locations])];
  }
@@ -462,6 +505,258 @@ document.addEventListener('keydown',e=>{
  }
 });
 initializeStorage();
+</script>
+<script>
+// Sales and assistant extensions
+const originalNormalize = normalizeState;
+normalizeState = function(s) {
+ const result = originalNormalize(s);
+ result.sales = Array.isArray(s.sales) ? s.sales.filter(x=>x && Number.isFinite(Number(x.quantity)) && Number(x.quantity)>0).map(x=>({
+  id:String(x.id||uid()),productId:String(x.productId||''),name:String(x.name||'Part'),
+  quantity:Math.floor(Number(x.quantity)),price:Math.max(0,Number(x.price)||0),date:Number(x.date)||Date.now()
+ })) : [];
+ return result;
+};
+state.sales = state.sales || [];
+navs.push(['Sales','inventory'],['Assistant','chip']);
+const originalRender=render;
+render=function(){
+ state.sales=state.sales||[];
+ originalRender();
+ const c=document.getElementById('content');
+ if(page==='Sales')c.innerHTML=salesView();
+ if(page==='Assistant'){c.innerHTML=assistantView();drawMessages();}
+};
+function simpleDashboard(){
+ const total=state.products.reduce((a,p)=>a+p.quantity,0);
+ const sold=state.products.filter(p=>p.quantity===0).length;
+ const revenue=state.sales.reduce((a,s)=>a+s.quantity*s.price,0);
+ const recent=[...state.products].sort((a,b)=>b.created-a.created).slice(0,6);
+ const stats=[['inventory',total,'Items in stock'],['chip',state.products.length,'Products'],['inventory',sold,'Sold out'],['database',revenue.toFixed(2),'Sales total']];
+ return pageHead('Dashboard','Your inventory and sales at a glance.',actionButton('Add part','add'))+
+ '<section class="stats">'+stats.map(([i,v,l])=>'<div class="stat"><div class="staticon">'+ico(i)+'</div><div class="statvalue">'+v+'</div><div class="statlabel">'+l+'</div></div>').join('')+'</section>'+
+ '<section><div class="sectionhead"><div><h2>Recent parts</h2><p>Latest products in your inventory</p></div><button class="linkbtn" data-nav="Inventory">View inventory '+ico('arrow')+'</button></div><div class="panel">'+
+ (recent.length?'<div class="items">'+recent.map(p=>itemRow(p,false)).join('')+'</div>':empty('inventory','No parts yet','Add a part to start your inventory.','Add a part','add'))+'</div></section>'+
+ '<section class="categorysection"><div class="sectionhead"><div><h2>Categories</h2></div><button class="linkbtn" data-nav="Categories">View all '+ico('arrow')+'</button></div><div class="catgrid">'+state.categories.slice(0,5).map(catCard).join('')+'</div></section>';
+}
+dashboard=simpleDashboard;
+const originalItemRow=itemRow;
+itemRow=function(p,actions=true){
+ let row=originalItemRow(p,actions);
+ if(p.quantity===0)row=row.replace('</strong><div class="subline">','</strong> <span class="soldtag">Sold out</span><div class="subline">');
+ if(actions&&p.quantity>0)row=row.replace('<div class="rowactions">','<div class="rowactions"><button class="iconbtn" data-sale="'+p.id+'" aria-label="Record sale of '+esc(p.name)+'" title="Record sale">'+ico('inventory')+'</button>');
+ return row;
+};
+const originalInventory=inventory;
+inventory=function(){return originalInventory().replace('<select id="filterselect"', '<select id="filterselect"').replace('<option value="Low stock"','<option value="Sold out">Sold out</option><option value="Low stock"');};
+const originalInventoryResults=inventoryResults;
+inventoryResults=function(){
+ if(filter!=='Sold out')return originalInventoryResults();
+ const list=state.products.filter(p=>p.quantity===0&&[p.name,p.brand,p.model].join(' ').toLowerCase().includes(query.toLowerCase()));
+ list.sort((a,b)=>sort==='az'?a.name.localeCompare(b.name):sort==='za'?b.name.localeCompare(a.name):sort==='price'?b.price-a.price:sort==='priceasc'?a.price-b.price:b.created-a.created);
+ return '<div class="subline">'+list.length+' sold-out products</div><div class="panel">'+(list.length?list.map(p=>itemRow(p)).join(''):empty('inventory','Nothing sold out','Products with zero stock appear here.','',''))+'</div>';
+};
+function salesView(){
+ const total=state.sales.reduce((a,s)=>a+s.quantity*s.price,0);
+ return pageHead('Sales','Record sales and track sold quantities.',actionButton('Record sale','sale'))+
+ '<div class="panel sales-summary"><span class="subline">Total sales value</span><strong>'+total.toFixed(2)+'</strong><span class="subline">'+state.sales.reduce((a,s)=>a+s.quantity,0)+' units sold</span></div>'+
+ '<div class="sectionhead"><h2>Sale history</h2></div><div class="panel">'+(state.sales.length?[...state.sales].reverse().map(s=>
+ '<div class="item"><div class="iteminfo"><strong>'+esc(s.name)+'</strong><div class="subline">'+new Date(s.date).toLocaleDateString()+' · '+s.quantity+' units · '+s.price.toFixed(2)+' each</div></div><strong>'+(s.quantity*s.price).toFixed(2)+'</strong><button class="btn" data-undo-sale="'+esc(s.id)+'">Undo</button></div>'
+ ).join(''):empty('inventory','No sales recorded','Record a sale to reduce stock and track sales.','Record sale','sale'))+'</div>';
+}
+function saleForm(id){
+ const available=state.products.filter(p=>p.quantity>0);
+ if(!available.length){toast('Add stock before recording a sale.');return;}
+ const p=available.find(x=>x.id===id)||available[0];
+ openModal(modalHead('Record sale')+'<form id="saleform"><div class="formgrid"><label class="full">Product<select name="product">'+available.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?'selected':'')+'>'+esc(x.name)+' · '+x.quantity+' available</option>').join('')+'</select></label>'+
+ field('Quantity','quantity',1,'number','required min="1" step="1" max="'+p.quantity+'"')+
+ field('Sale price per item','price',p.price,'number','required min="0" step="0.01"')+'</div><div class="modalfoot"><button type="button" class="btn" data-action="close">Cancel</button><button class="btn primary">Record sale</button></div></form>');
+}
+function recordSale(id,quantity,price){
+ const p=state.products.find(x=>x.id===id);
+ if(!p||!Number.isInteger(quantity)||quantity<1||quantity>p.quantity||!Number.isFinite(price)||price<0)throw Error('Check the sale quantity and price.');
+ p.quantity-=quantity;
+ state.sales.push({id:uid(),productId:p.id,name:p.name,quantity,price,date:Date.now()});
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='saleform')return;
+ e.preventDefault();const f=e.target.elements;
+ try{recordSale(f.product.value,Number(f.quantity.value),Number(f.price.value));save();closeModal();render();toast('Sale recorded');}
+ catch(err){toast(err.message);}
+});
+document.addEventListener('change',e=>{
+ if(e.target.closest('#saleform')&&e.target.name==='product'){
+  const p=state.products.find(x=>x.id===e.target.value), f=e.target.form.elements;
+  f.quantity.max=p.quantity;f.quantity.value=1;f.price.value=p.price;
+ }
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sale){saleForm(b.dataset.sale);return;}
+ if(b.dataset.action==='sale'){saleForm();return;}
+ if(b.dataset.undoSale){
+  const s=state.sales.find(x=>x.id===b.dataset.undoSale),p=state.products.find(x=>x.id===s?.productId);
+  if(!s||!p){toast('Restore the original product before undoing this sale.');return;}
+  if(confirm('Undo this sale and return the items to stock?')){
+   p.quantity+=s.quantity;state.sales=state.sales.filter(x=>x.id!==s.id);save();render();toast('Sale undone');
+  }
+ }
+});
+// The command helper works without a model. The optional model runs locally.
+let localEngine=null, aiLoading=false, aiBusy=false;
+const chatMessages=[{role:'assistant',text:'Hi! I can help organize your inventory. Try “add category Monitors” or “set RTX 4060 quantity to 3”.'}];
+function assistantView(){
+ return pageHead('Assistant','Talk to your inventory assistant.')+
+ '<div class="panel assistant-panel"><div class="assistantbar"><div><strong>Inventory assistant</strong><div class="subline" id="aistatus">'+(localEngine?'Local AI connected':'Command mode')+'</div></div><button class="btn" data-ai="load" '+(localEngine||aiLoading?'disabled':'')+'>'+(localEngine?'AI ready':'Enable local AI')+'</button></div>'+
+ '<div class="chatlog" id="chatlog" role="log" aria-live="polite"></div>'+
+ '<form id="chatform" class="chatinput"><input name="message" aria-label="Message assistant" placeholder="Ask or give a command…" required autocomplete="off"><button class="btn primary">Send</button></form></div>'+
+ '<p class="subline aihelp">Command mode works immediately. Local AI downloads a language model to compatible WebGPU browsers and may use several GB of storage.</p>';
+}
+function drawMessages(){
+ const log=document.getElementById('chatlog');if(!log)return;
+ log.innerHTML=chatMessages.map((m,i)=>'<div class="bubble '+(m.role==='user'?'user':'assistant')+'"><small>'+(m.role==='user'?'You':'Assistant')+'</small><div>'+esc(m.text)+'</div>'+
+ (m.proposal&&!m.done?'<div class="proposal"><strong>Proposed change</strong><div>'+esc(describeProposal(m.proposal))+'</div><button class="btn primary" data-apply="'+i+'">Apply</button> <button class="btn" data-dismiss="'+i+'">Dismiss</button></div>':'')+'</div>').join('');
+ log.scrollTop=log.scrollHeight;
+}
+function findPart(name){
+ const matches=state.products.filter(p=>norm(p.name)===norm(name)||norm(p.model)===norm(name));
+ if(matches.length===1)return matches[0];
+ const partial=state.products.filter(p=>norm(p.name).includes(norm(name))&&norm(name));
+ if(!matches.length&&partial.length===1)return partial[0];
+ throw Error(matches.length||partial.length?'More than one part matches. Use its full name.':'No matching part found.');
+}
+function findCategory(name){
+ const c=state.categories.find(c=>norm(c)===norm(name));if(!c)throw Error('Category not found.');return c;
+}
+function describeProposal(p){
+ if(p.action==='add_category')return 'Create category “'+p.name+'”.';
+ if(p.action==='rename_category')return 'Rename “'+p.name+'” to “'+p.newName+'”.';
+ if(p.action==='add_product')return 'Add '+p.quantity+' × '+p.name+' in '+p.category+'.';
+ if(p.action==='set_quantity')return 'Set '+p.name+' quantity to '+p.quantity+'.';
+ if(p.action==='set_price')return 'Set '+p.name+' unit price to '+p.price+'.';
+ if(p.action==='sell')return 'Record sale of '+p.quantity+' × '+p.name+' at '+p.price+' each.';
+ if(p.action==='delete_product')return 'Move '+p.name+' to trash.';
+ return 'No change.';
+}
+function validateProposal(p){
+ if(!p||typeof p!=='object')throw Error('No valid change was proposed.');
+ const name=String(p.name||'').trim();
+ if(!name||name.length>160)throw Error('Provide a valid name.');
+ if(p.action==='add_category'){
+  if(state.categories.some(c=>norm(c)===norm(name)))throw Error('That category already exists.');
+  return {action:p.action,name};
+ }
+ if(p.action==='rename_category'){
+  const c=findCategory(name),newName=String(p.newName||'').trim();
+  if(defaults.includes(c))throw Error('Built-in categories cannot be renamed.');
+  if(!newName||newName.length>120||state.categories.some(x=>norm(x)===norm(newName)))throw Error('Choose a new category name.');
+  return {action:p.action,name:c,newName};
+ }
+ if(p.action==='add_product'){
+  const category=findCategory(p.category||'Other Accessories'),quantity=Number(p.quantity??1),price=Number(p.price??0);
+  if(!Number.isInteger(quantity)||quantity<0||!Number.isFinite(price)||price<0)throw Error('Check quantity and price.');
+  if(state.products.some(x=>norm(x.name)===norm(name)))throw Error('This product already exists. Update its quantity in Inventory.');
+  return {action:p.action,name,category,quantity,price,location:String(p.location||'').trim()};
+ }
+ if(['set_quantity','set_price','sell','delete_product'].includes(p.action)){
+  const part=findPart(name),quantity=Number(p.quantity),price=Number(p.price);
+  if(['set_quantity','sell'].includes(p.action)&&(!Number.isInteger(quantity)||quantity<(p.action==='sell'?1:0)))throw Error('Enter a valid quantity.');
+  if(['set_price','sell'].includes(p.action)&&(!Number.isFinite(price)||price<0))throw Error('Enter a valid price.');
+  if(p.action==='sell'&&quantity>part.quantity)throw Error('Not enough stock for this sale.');
+  return {action:p.action,name:part.name,id:part.id,quantity,price};
+ }
+ throw Error('That change is not supported.');
+}
+function applyProposal(proposal){
+ const p=validateProposal(proposal);
+ if(p.action==='add_category')state.categories.push(p.name);
+ if(p.action==='rename_category'){
+  state.categories=state.categories.map(c=>c===p.name?p.newName:c);
+  state.products.forEach(x=>{if(x.category===p.name)x.category=p.newName;});
+ }
+ if(p.action==='add_product'){
+  state.products.push({id:uid(),name:p.name,category:p.category,quantity:p.quantity,price:p.price,location:p.location,brand:'',model:'',description:'',image:'',created:Date.now()});
+  if(p.location&&!state.locations.includes(p.location))state.locations.push(p.location);
+ }
+ if(p.action==='set_quantity')state.products.find(x=>x.id===p.id).quantity=p.quantity;
+ if(p.action==='set_price')state.products.find(x=>x.id===p.id).price=p.price;
+ if(p.action==='sell')recordSale(p.id,p.quantity,p.price);
+ if(p.action==='delete_product'){
+  const part=state.products.find(x=>x.id===p.id);state.trash.push(part);state.products=state.products.filter(x=>x.id!==p.id);
+ }
+ save();
+}
+function parseCommand(text){
+ let m;
+ if((m=text.match(/^(?:add|create)\s+(?:a\s+)?category\s+(.+)$/i)))return {action:'add_category',name:m[1]};
+ if((m=text.match(/^rename\s+category\s+(.+?)\s+to\s+(.+)$/i)))return {action:'rename_category',name:m[1],newName:m[2]};
+ if((m=text.match(/^set\s+(.+?)\s+quantity\s+to\s+(\d+)$/i)))return {action:'set_quantity',name:m[1],quantity:Number(m[2])};
+ if((m=text.match(/^set\s+(.+?)\s+price\s+to\s+([\d.]+)$/i)))return {action:'set_price',name:m[1],price:Number(m[2])};
+ if((m=text.match(/^(?:sell|record sale of)\s+(\d+)\s+(.+?)(?:\s+at\s+([\d.]+))?$/i))){
+  const part=findPart(m[2]);return {action:'sell',name:part.name,quantity:Number(m[1]),price:m[3]===undefined?part.price:Number(m[3])};
+ }
+ if((m=text.match(/^(?:delete|remove)\s+(?:part\s+)?(.+)$/i)))return {action:'delete_product',name:m[1]};
+ if((m=text.match(/^add\s+(\d+)\s+(.+?)\s+in\s+(.+)$/i)))return {action:'add_product',quantity:Number(m[1]),name:m[2],category:m[3],price:0};
+ return null;
+}
+async function askAssistant(text){
+ if(aiBusy)return;
+ chatMessages.push({role:'user',text});
+ aiBusy=true;drawMessages();
+ try{
+  let proposed=parseCommand(text),reply='';
+  if(!proposed&&localEngine){
+   const context={categories:state.categories,products:state.products.map(p=>({name:p.name,brand:p.brand,model:p.model,quantity:p.quantity,price:p.price,category:p.category,location:p.location}))};
+   const system='You are a PC inventory assistant. Return one JSON object only. For changes use action and fields. Allowed actions: add_category(name), rename_category(name,newName), add_product(name,category,quantity,price,location), set_quantity(name,quantity), set_price(name,price), sell(name,quantity,price), delete_product(name). Use action "reply" and field "text" for questions or unclear requests. Never invent existing products. Ask for clarification when ambiguous. Inventory: '+JSON.stringify(context);
+   const result=await localEngine.chat.completions.create({messages:[{role:'system',content:system},{role:'user',content:text}],temperature:0.1,max_tokens:300});
+   const raw=result.choices[0].message.content||'';
+   const start=raw.indexOf('{'),end=raw.lastIndexOf('}');
+   const parsed=JSON.parse(raw.slice(start,end+1));
+   if(parsed.action==='reply')reply=String(parsed.text||'Please clarify your request.');else proposed=parsed;
+  }
+  if(proposed){
+   const valid=validateProposal(proposed);
+   chatMessages.push({role:'assistant',text:'Please review this change.',proposal:valid});
+  }else if(reply)chatMessages.push({role:'assistant',text:reply});
+  else if(/^(?:show|list)(?:\s+inventory|\s+parts)?$/i.test(text)){
+   chatMessages.push({role:'assistant',text:state.products.length?state.products.map(p=>p.name+' — '+p.quantity+' in stock').join('\n'):'Your inventory is empty.'});
+  }else chatMessages.push({role:'assistant',text:'Try “add category Monitors”, “add 2 Monitor in Peripherals”, “set Monitor quantity to 3”, or “sell 1 Monitor at 100”. Enable local AI for more flexible conversation.'});
+ }catch(err){chatMessages.push({role:'assistant',text:'I couldn’t prepare that change. '+(err.message||'Please try again.')});}
+ finally{aiBusy=false;drawMessages();}
+}
+async function loadLocalAI(){
+ if(aiLoading||localEngine)return;
+ if(!navigator.gpu){toast('Local AI needs a WebGPU-compatible browser and device. Command mode still works.');return;}
+ if(!confirm('Download the local AI model? This can use several GB of data and storage.'))return;
+ aiLoading=true;
+ const status=()=>document.getElementById('aistatus');
+ const button=document.querySelector('[data-ai="load"]');if(button)button.disabled=true;
+ try{
+  if(status())status().textContent='Loading AI…';
+  const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.84');
+  localEngine=await webllm.CreateMLCEngine('Qwen2.5-1.5B-Instruct-q4f16_1-MLC',{initProgressCallback:r=>{if(status())status().textContent=r.text;}});
+  chatMessages.push({role:'assistant',text:'Local AI is ready. Tell me what you would like to change.'});
+ }catch(err){toast('Local AI could not load. Check your browser and connection.');}
+ finally{aiLoading=false;if(page==='Assistant')render();}
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='chatform')return;
+ e.preventDefault();const input=e.target.elements.message,text=input.value.trim();
+ if(!text||aiBusy)return;input.value='';askAssistant(text);
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ai==='load'){loadLocalAI();return;}
+ if(b.dataset.dismiss!==undefined){
+  const m=chatMessages[Number(b.dataset.dismiss)];if(m)m.done=true;drawMessages();return;
+ }
+ if(b.dataset.apply!==undefined){
+  const m=chatMessages[Number(b.dataset.apply)];if(!m||m.done||!m.proposal)return;
+  try{applyProposal(m.proposal);m.done=true;chatMessages.push({role:'assistant',text:'Change applied and saved.'});drawMessages();toast('Change applied');}
+  catch(err){chatMessages.push({role:'assistant',text:'Could not apply: '+err.message});drawMessages();}
+ }
+});
+
 </script>
 </body>
 </html>
