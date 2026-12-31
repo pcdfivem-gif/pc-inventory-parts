@@ -1212,38 +1212,12 @@ askAssistant=async function(text){
  return priorAskAssistant(text);
 };
 
-// Listing prices are snapshots from Wallapop search results. Targets are estimates.
-const dealSources={
- r3060:'https://nvidianews.nvidia.com/news/nvidia-introduces-geforce-rtx-3060-next-generation-of-the-worlds-most-popular-gpu',
- r2060:'https://nvidianews.nvidia.com/news/nvidia-geforce-rtx-2060-is-here-next-gen-gaming-takes-off-6747505',
- r2080:'https://nvidianews.nvidia.com/news/10-years-in-the-making-nvidia-brings-real-time-ray-tracing-to-gamers-with-geforce-rtx',
- rx6600:'https://www.amd.com/en/newsroom/press-releases/2021-10-13-amd-radeon-rx-6600-graphics-card-delivers-incredib.html',
- ry5600:'https://www.techpowerup.com/293590/several-new-amd-ryzen-5000-and-ryzen-4000-processor-models-from-spring22-update-go-on-sale'
-};
-const dealCatalog=[
- ['MSI RTX 3060 12GB','GPUs',239,'US$329',210,250,'msi-geforce-rtx-3060-ventus-2x-oc-12gb-gddr6-1337096954','Torrellano','r3060'],
- ['MSI RTX 3060 12GB','GPUs',220,'US$329',200,245,'msi-rtx-3060-12gb-tarjeta-grafica-1283198527','Puerto Serrano','r3060'],
- ['SOYO RTX 3060 12GB','GPUs',220,'US$329',195,240,'tarjeta-grafica-soyo-rtx-3060-12gb-1309427649','Sevilla','r3060'],
- ['EVGA RTX 2080 8GB','GPUs',230,'US$699',195,245,'tarjeta-grafica-evga-rtx-2080-8gb-1324838902','Coslada','r2080'],
- ['ASUS RTX 2060 6GB','GPUs',150,'US$349',120,165,'tarjeta-grafica-asus-geforce-rtx-2060-6gb-1339320730','Villanueva de Gállego','r2060'],
- ['Gigabyte RTX 2060 6GB','GPUs',150,'US$349',120,160,'tarjeta-grafica-gigabyte-rtx-2060-6gb-1338065829','Zaragoza','r2060'],
- ['ASUS Dual RTX 2060 6GB','GPUs',150,'US$349',120,165,'tarjeta-grafica-asus-dual-rtx-2060-oc-6gb-1336485691','Terrassa','r2060'],
- ['PowerColor RX 6600 8GB','GPUs',150,'US$329',120,155,'powercolor-rx-6600-8gb-tarjeta-grafica-1281230852','Albalat de la Ribera','rx6600'],
- ['Crucial Ballistix 16GB DDR4','RAM',70,'Unknown',45,70,'memoria-ram-16gb-2x8gb-ddr4-ballistix-1326334767','Madrid',''],
- ['Corsair Vengeance LPX 16GB DDR4','RAM',99,'Unknown',50,75,'corsair-vengeance-lpx-ddr4-16gb-2x8gb-3200mhz-1336818526','Elorrio',''],
- ['Kingston FURY 16GB DDR4','RAM',120,'Unknown',50,75,'memoria-ram-kingston-fury-beast-16gb-ddr4-1338314657','Valencia',''],
- ['AMD Ryzen 5 5600','CPUs',90,'US$199',65,90,'procesador-amd-ryzen-5-5600-1337114863','San Fernando','ry5600'],
- ['Corsair CV650 650W','Power supplies',40,'Unknown',25,40,'fuente-de-alimentacion-corsair-cv650-80-plus-bronz-1271991990','Sevilla','']
-].map(([title,category,price,original,buyTarget,resale,slug,location,source])=>({
- id:'https://es.wallapop.com/item/'+slug,title,category,price,original,buyTarget,resale,
- url:'https://es.wallapop.com/item/'+slug,location,originalSource:dealSources[source]||'',status:'Unverified'
-}));
-
+const dealCatalog=[{"id":"https://es.wallapop.com/item/procesador-amd-ryzen-5-5600-1337114863","title":"Procesador AMD Ryzen 5 5600","category":"CPUs","price":90,"url":"https://es.wallapop.com/item/procesador-amd-ryzen-5-5600-1337114863","location":"San Fernando","status":"Available","verifiedAt":1798749579354,"created":1798749579354,"notes":"Buen estado","original":"Unknown"},{"id":"https://es.wallapop.com/item/procesador-amd-ryzen-5-5600-am4-1339834512","title":"Procesador AMD Ryzen 5 5600 AM4 «PATA NEGRA»","category":"CPUs","price":120,"url":"https://es.wallapop.com/item/procesador-amd-ryzen-5-5600-am4-1339834512","location":"Barbastro","status":"Available","verifiedAt":1798749579995,"created":1798749579995,"notes":"Como nuevo","original":"Unknown"},{"id":"https://es.wallapop.com/item/tarjeta-grafica-nvidia-geforce-rtx-2060-6gb-1333687644","title":"Tarjeta Gráfica NVIDIA GeForce RTX 2060 6GB","category":"GPUs","price":150,"url":"https://es.wallapop.com/item/tarjeta-grafica-nvidia-geforce-rtx-2060-6gb-1333687644","location":"Lleida","status":"Available","verifiedAt":1798749566421,"created":1798749566421,"notes":"Buen estado","original":"Unknown"},{"id":"https://es.wallapop.com/item/tarjeta-grafica-zotac-geforce-rtx-2060-6gb-1338249425","title":"Tarjeta Gráfica ZOTAC GeForce RTX 2060 6GB","category":"GPUs","price":175,"url":"https://es.wallapop.com/item/tarjeta-grafica-zotac-geforce-rtx-2060-6gb-1338249425","location":"Navarrés","status":"Available","verifiedAt":1798749566414,"created":1798749566414,"notes":"Buen estado","original":"Unknown"},{"id":"https://es.wallapop.com/item/tarjeta-grafica-zotac-geforce-rtx-2060-6gb-gddr6-1304757362","title":"Tarjeta Gráfica Zotac GeForce RTX 2060 6GB GDDR6","category":"GPUs","price":195,"url":"https://es.wallapop.com/item/tarjeta-grafica-zotac-geforce-rtx-2060-6gb-gddr6-1304757362","location":"Madrid","status":"Available","verifiedAt":1798749568505,"created":1798749568505,"notes":"En su caja","original":"Unknown"},{"id":"https://es.wallapop.com/item/tarjeta-grafica-amd-rx-6600-8gb-1339524833","title":"Tarjeta Gráfica AMD RX 6600 8GB","category":"GPUs","price":250,"url":"https://es.wallapop.com/item/tarjeta-grafica-amd-rx-6600-8gb-1339524833","location":"Huesca","status":"Available","verifiedAt":1798749577479,"created":1798749577479,"notes":"Buen estado","original":"Unknown"},{"id":"https://es.wallapop.com/item/pc-gaming-i5-9400f-gtx-1650-16gb-ram-1333961895","title":"PC Gaming i5-9400F / GTX 1650 / 16GB RAM","category":"Complete PCs","price":285,"url":"https://es.wallapop.com/item/pc-gaming-i5-9400f-gtx-1650-16gb-ram-1333961895","location":"San Fernando","status":"Available","verifiedAt":1798749571077,"created":1798749571077,"notes":"Buen estado","original":"Unknown"},{"id":"https://es.wallapop.com/item/ordenador-pc-gaming-gamer-juegos-fortnite-gta-16gb-1339892311","title":"Ordenador PC Gaming Gamer Juegos Fortnite GTA 16GB","category":"Complete PCs","price":299,"url":"https://es.wallapop.com/item/ordenador-pc-gaming-gamer-juegos-fortnite-gta-16gb-1339892311","location":"Barcelona","status":"Available","verifiedAt":1798749571339,"created":1798749571339,"notes":"En su caja","original":"Unknown"},{"id":"https://es.wallapop.com/item/pc-gaming-i7-8700-16gb-ram-gtx-1060-3gb-1329090488","title":"PC Gaming i7 8700, 16GB RAM, GTX 1060 3GB","category":"Complete PCs","price":300,"url":"https://es.wallapop.com/item/pc-gaming-i7-8700-16gb-ram-gtx-1060-3gb-1329090488","location":"Tarragona","status":"Available","verifiedAt":1798749572143,"created":1798749572143,"notes":"Buen estado","original":"Unknown"},{"id":"https://es.wallapop.com/item/pc-gaming-rtx-2060-6gb-ram-16gb-ddr4-75-1263638165","title":"PC Gaming - RTX 2060 6gb - RAM 16gb Ddr4 (75)","category":"Complete PCs","price":350,"url":"https://es.wallapop.com/item/pc-gaming-rtx-2060-6gb-ram-16gb-ddr4-75-1263638165","location":"Getafe","status":"Available","verifiedAt":1798749574257,"created":1798749574257,"notes":"Como nuevo","original":"Unknown"},{"id":"https://es.wallapop.com/item/tarjeta-grafica-asus-dual-rtx-3060-12gb-1338874695","title":"Tarjeta Gráfica ASUS Dual RTX 3060 12GB","category":"GPUs","price":350,"url":"https://es.wallapop.com/item/tarjeta-grafica-asus-dual-rtx-3060-12gb-1338874695","location":"Mejorada del Campo","status":"Available","verifiedAt":1798749576169,"created":1798749576169,"notes":"Como nuevo","original":"Unknown"},{"id":"https://es.wallapop.com/item/torre-pc-gamer-ryzen-7-rgb-1255440390","title":"Torre PC Gamer Ryzen 7 RGB","category":"Complete PCs","price":400,"url":"https://es.wallapop.com/item/torre-pc-gamer-ryzen-7-rgb-1255440390","location":"Valencia","status":"Available","verifiedAt":1798749569154,"created":1798749569154,"notes":"Como nuevo","original":"Unknown"},{"id":"https://es.wallapop.com/item/pc-gaming-i5-10400-rtx-2060-6gb-16gb-ram-1tb-1285841378","title":"PC Gaming i5-10400 | RTX 2060 6GB | 16GB RAM | 1TB","category":"Complete PCs","price":439,"url":"https://es.wallapop.com/item/pc-gaming-i5-10400-rtx-2060-6gb-16gb-ram-1tb-1285841378","location":"Tortosa","status":"Available","verifiedAt":1798749574707,"created":1798749574707,"notes":"Como nuevo","original":"Unknown"},{"id":"https://es.wallapop.com/item/pc-gaming-msi-i5-10400f-gtx-1050-8gb-256gb-ssd-1237491715","title":"PC Gaming MSI i5-10400F GTX 1050 16GB 256GB SSD","category":"Complete PCs","price":450,"url":"https://es.wallapop.com/item/pc-gaming-msi-i5-10400f-gtx-1050-8gb-256gb-ssd-1237491715","location":"Madrid","status":"Available","verifiedAt":1798749570459,"created":1798749570459,"notes":"Buen estado","original":"Unknown"},{"id":"https://es.wallapop.com/item/pc-gaming-i5-10400f-gtx-1650-16gb-ram-1tb-1326297904","title":"PC Gaming i5-10400F, GTX 1650, 16GB RAM, 1TB","category":"Complete PCs","price":450,"url":"https://es.wallapop.com/item/pc-gaming-i5-10400f-gtx-1650-16gb-ram-1tb-1326297904","location":"Écija","status":"Available","verifiedAt":1798749570662,"created":1798749570662,"notes":"Buen estado","original":"Unknown"},{"id":"https://es.wallapop.com/item/pc-gaming-rtx-2060-6gb-i5-7600-16gb-ram-rgb-1337661884","title":"PC Gaming RTX 2060 6GB | i5-7600 | 16GB RAM | RGB","category":"Complete PCs","price":499,"url":"https://es.wallapop.com/item/pc-gaming-rtx-2060-6gb-i5-7600-16gb-ram-rgb-1337661884","location":"Sutullena","status":"Available","verifiedAt":1798749573606,"created":1798749573606,"notes":"Como nuevo","original":"Unknown"},{"id":"https://es.wallapop.com/item/pc-gaming-ryzen-5---rx-6600-8gb-1275247039","title":"PC Gaming Ryzen 5 + RX 6600 8GB","category":"Complete PCs","price":500,"url":"https://es.wallapop.com/item/pc-gaming-ryzen-5---rx-6600-8gb-1275247039","location":"Barbastro","status":"Available","verifiedAt":1798749575477,"created":1798749575477,"notes":"Como nuevo","original":"Unknown"}];
 // Offers workspace
 paths.offers='<path d="M3 4h8l10 10-7 7L3 10Z"/><circle cx="7.5" cy="8" r="1.5"/>';
 navs.splice(2,0,['Offers','offers']);
 const offerTypes=[
- ['GPUs','tarjeta gráfica'],['RAM','memoria RAM'],['CPUs','procesador CPU'],
+ ['Complete PCs','ordenador gaming completo'],['GPUs','tarjeta gráfica'],['RAM','memoria RAM'],['CPUs','procesador CPU'],
  ['Motherboards','placa base'],['SSDs','SSD NVMe'],['HDDs','disco duro HDD'],
  ['Power supplies','fuente alimentación PC'],['PC cases','caja PC'],
  ['Cooling','ventilador PC'],['Cables','cable ordenador'],['Peripherals','perifericos gaming'],['Accessories','accesorios PC']
@@ -1260,7 +1234,7 @@ function cleanOffer(o){
   original:String(o.original||'Unknown').slice(0,60),originalSource:offerUrl(o.originalSource||''),
   location:String(o.location||'').slice(0,120),
   status:['Unverified','Available','Reserved','Sold'].includes(o.status)?o.status:'Unverified',
- notes:String(o.notes||'').slice(0,1000),created:Number(o.created)||Date.now()};
+ notes:String(o.notes||'').slice(0,1000),created:Number(o.created)||Date.now(),verifiedAt:Number(o.verifiedAt)||0};
 }
 const priorOfferNormalize=normalizeState;
 normalizeState=function(s){
@@ -1274,17 +1248,33 @@ state.offerFeed=state.offerFeed||'';
 let offerType='All',offerTab='Browse',offerQuery='',offerSort='recent';
 let feedOffers=[],feedTime=0,feedStatus='',feedBusy=false;
 const searchOfferUrl=term=>'https://es.wallapop.com/search?keywords='+encodeURIComponent(term)+'&order_by=most_relevance';
-const offerExamples=dealCatalog;
+let offerExamples=dealCatalog,offerSnapshotTime=Math.max(0,...dealCatalog.map(o=>o.verifiedAt||0));
+let automaticStatus='Snapshot checked on '+(offerSnapshotTime?new Date(offerSnapshotTime).toLocaleString():'no date')+'.';
+async function loadAutomaticOffers(){
+ if(!['http:','https:'].includes(location.protocol))return;
+ try{
+  const res=await fetch(new URL('offers.json',location.href),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))return;
+  const data=await res.json();
+  if(!Array.isArray(data.offers))return;
+  const changed=data.updatedAt>offerSnapshotTime;
+  if(changed){offerExamples=data.offers.map(cleanOffer).filter(o=>o&&o.status==='Available'&&o.verifiedAt);offerSnapshotTime=data.updatedAt;}
+  const priorStatus=automaticStatus;
+  automaticStatus=data.error||((data.refreshing?'Checking listings. ':'')+'Auto-refresh every 15 minutes. Last checked '+(offerSnapshotTime?new Date(offerSnapshotTime).toLocaleString():'pending')+'.');
+  if((changed||priorStatus!==automaticStatus)&&page==='Offers'&&!document.activeElement?.matches('input,select,textarea'))render();
+ }catch{}
+}
 function offerCard(o,mode){
  const saved=state.offers.find(x=>x.url===o.url);
  const price=o.price==null?'Price unknown':money(o.price);
  const margin=o.buyTarget!=null&&o.resale!=null?money(o.resale-o.buyTarget):'';
  const priceRows=[['Original launch price',o.original||'Unknown'],['Target buy',o.buyTarget==null?'Not set':money(o.buyTarget)],['Target resale',o.resale==null?'Not set':money(o.resale)]];
- return '<article class="panel offer-card"><div class="offer-card-top"><span class="tag">'+esc(o.category)+'</span><span class="offer-status">'+esc(mode==='example'?'Availability unverified':o.status||'Feed')+'</span></div>'+
+ return '<article class="panel offer-card"><div class="offer-card-top"><span class="tag">'+esc(o.category)+'</span><span class="offer-status">'+esc(mode==='example'?(o.verifiedAt?'Available when checked':'Availability unverified'):o.status||'Feed')+'</span></div>'+
  '<h3>'+esc(o.title)+'</h3><div class="offer-price">'+esc(price)+'</div>'+
  '<span class="offer-status">Listing asking price</span><dl class="offer-prices">'+priceRows.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
  (o.originalSource?'<a class="offer-source" href="'+esc(o.originalSource)+'" target="_blank" rel="noopener noreferrer">Original price source ↗</a>':'')+
  (o.location?'<p class="subline">'+esc(o.location)+'</p>':'')+
+ (o.verifiedAt?'<p class="subline">Checked '+esc(new Date(o.verifiedAt).toLocaleString())+'</p>':'')+
  (margin?'<p class="subline">Gross profit at target buy · '+esc(margin)+'</p>':'')+
  (o.price!=null&&o.buyTarget!=null?'<p class="subline">'+esc(o.price<=o.buyTarget?'At or below buy target':'Asking price is '+money(o.price-o.buyTarget)+' above target')+'</p>':'')+
  (o.notes?'<p class="subline">'+esc(o.notes)+'</p>':'')+
@@ -1296,7 +1286,7 @@ function offerView(){
  const types=offerTypes.filter(([c])=>offerType==='All'||offerType===c);
  const saved=state.offers.filter(o=>(offerType==='All'||o.category===offerType)&&
   (o.title+' '+o.location).toLowerCase().includes(offerQuery.toLowerCase()));
- const fromFeed=feedOffers.filter(o=>(offerType==='All'||o.category===offerType)&&
+ const fromFeed=feedOffers.filter(o=>o.status==='Available'&&(offerType==='All'||o.category===offerType)&&
   (o.title+' '+o.location).toLowerCase().includes(offerQuery.toLowerCase()));
   const order=list=>[...list].sort((a,b)=>offerSort==='cheap'?(a.price??Infinity)-(b.price??Infinity):offerSort==='expensive'?(b.price??-1)-(a.price??-1):offerSort==='margin'?((b.resale??0)-(b.price??0))-((a.resale??0)-(a.price??0)):b.created-a.created);
  const tabs='<div class="offer-tabs">'+['Browse','Saved','Live feed'].map(t=>'<button class="btn '+(t===offerTab?'primary':'')+'" data-offer-tab="'+t+'">'+t+(t==='Saved'?' ('+state.offers.length+')':'')+'</button>').join('')+'</div>';
@@ -1308,9 +1298,9 @@ function offerView(){
   body='<section class="offer-section"><h2>Search Wallapop</h2><p class="subline">Open a category to see current listings on Wallapop. Results update there whenever you open the search.</p>'+
    (offerQuery?'<p><a class="btn" href="'+esc(searchOfferUrl(offerQuery))+'" target="_blank" rel="noopener noreferrer">Search Wallapop for “'+esc(offerQuery)+'” ↗</a></p>':'')+'<div class="offer-grid">'+
    types.filter(([c,k])=>!offerQuery||(c+' '+k).toLowerCase().includes(offerQuery.toLowerCase())).map(([c,k])=>'<a class="panel offer-category" href="'+esc(searchOfferUrl(offerQuery||k))+'" target="_blank" rel="noopener noreferrer"><span>'+ico('offers')+'</span><strong>'+esc(c)+'</strong><small>Search Wallapop ↗</small></a>').join('')+'</div></section>';
-  const examples=offerExamples.filter(o=>(offerType==='All'||o.category===offerType)&&(o.title+' '+o.location).toLowerCase().includes(offerQuery.toLowerCase()));
+  const examples=offerExamples.filter(o=>o.status==='Available'&&o.verifiedAt&&(offerType==='All'||o.category===offerType)&&(o.title+' '+o.location).toLowerCase().includes(offerQuery.toLowerCase()));
   const ordered=[...examples].sort((a,b)=>offerSort==='cheap'?a.price-b.price:offerSort==='expensive'?b.price-a.price:offerSort==='margin'?(b.resale-b.price)-(a.resale-a.price):0);
-  if(examples.length)body+='<section class="offer-section"><h2>Deal shortlist</h2><p class="subline">Listing prices from search results. Check each listing for availability. Buy and resale targets are estimates before fees and shipping. Launch prices are US prices for the reference model. Unknown prices are shown when no reliable figure is available.</p><div class="offer-grid">'+ordered.map(o=>offerCard(o,'example')).join('')+'</div></section>';
+  body+='<section class="offer-section"><h2>Available offers</h2><p class="subline">Sold, reserved, expired and on-hold listings are excluded at the last check. Availability can change. Open the listing to confirm.</p><p class="subline">'+esc(automaticStatus)+' Live refresh requires the inventory offer server.</p>'+(examples.length?'<div class="offer-grid">'+ordered.map(o=>offerCard(o,'example')).join('')+'</div>':'<div class="panel offer-empty">No verified offers match these filters.</div>')+'</section>';
  }else if(offerTab==='Saved'){
   body=saved.length?'<div class="offer-grid">'+order(saved).map(o=>offerCard(o,'saved')).join('')+'</div>':'<div class="panel offer-empty">No saved offers match. Add an offer or save one from the shortlist.</div>';
  }else{
@@ -1396,6 +1386,8 @@ document.addEventListener('click',e=>{
 });
 setInterval(()=>{if(state.offerFeed)refreshOfferFeed();},15*60*1000);
 setTimeout(()=>{if(state.offerFeed)refreshOfferFeed();},2500);
+setTimeout(loadAutomaticOffers,1000);
+setInterval(loadAutomaticOffers,60*1000);
 
 </script>
 </body>
