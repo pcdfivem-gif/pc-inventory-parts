@@ -77,6 +77,46 @@ body,.main{background:var(--bg)}
 .chatinput input{flex:1}
 .aihelp{max-width:850px}
 @media(max-width:600px){.assistantbar{align-items:flex-start;flex-direction:column}.bubble{max-width:95%}}
+/* Appearance preferences */
+body{--chosen:#5275a9;--chosen-hover:#6384b5;--chosen-soft:#26344a;--chosen-text:#b5cbed}
+body[data-accent=purple]{--chosen:#7654a8;--chosen-hover:#8564b8;--chosen-soft:#352a47;--chosen-text:#cfb9ed}
+body[data-accent=teal]{--chosen:#367b79;--chosen-hover:#438b88;--chosen-soft:#213b3b;--chosen-text:#a7d7d1}
+body[data-accent=gray]{--chosen:#59616d;--chosen-hover:#697381;--chosen-soft:#30353d;--chosen-text:#c6cbd3}
+.primary,.brandmark{background:var(--chosen);border-color:var(--chosen);color:#fff}
+.primary:hover{background:var(--chosen-hover)}
+.nav button.active,.nav button:hover,.bubble.user{background:var(--chosen-soft);color:var(--chosen-text)}
+.nav button.active{box-shadow:inset 2px 0 var(--chosen-text)}
+.linkbtn,.eyebrow{color:var(--chosen-text)}
+.appearance-panel{padding:20px;max-width:700px}
+.appearance-panel h3{margin:0 0 9px}
+.appearance-panel h3:not(:first-child){margin-top:22px}
+.appearance-options{display:flex;flex-wrap:wrap;gap:8px}
+.selected-option{border-color:var(--chosen-text);background:var(--chosen-soft);color:var(--chosen-text)}
+.proposal.appearance-options{padding-top:10px}
+body[data-density=compact] .content{padding-top:18px;padding-bottom:24px}
+body[data-density=compact] .item{padding-top:8px;padding-bottom:8px}
+body[data-density=compact] .stat{min-height:84px;padding:10px 14px}
+body[data-density=compact] .stats{gap:8px;margin-bottom:16px}
+body[data-density=compact] .nav button{padding-top:7px;padding-bottom:7px}
+body[data-theme=light]{
+ color-scheme:light;--bg:#f4f5f7;--side:#fff;--panel:#fff;--line:#d9dde3;--muted:#606773;--text:#202630;
+ --chosen-soft:#e2eaf5;--chosen-text:#345a8e
+}
+body[data-theme=light][data-accent=purple]{--chosen-soft:#eee6fa;--chosen-text:#63428d}
+body[data-theme=light][data-accent=teal]{--chosen-soft:#dcefeb;--chosen-text:#286662}
+body[data-theme=light][data-accent=gray]{--chosen-soft:#e5e8ec;--chosen-text:#424b57}
+body[data-theme=light] .sidebar,body[data-theme=light] .topbar{background:#fff;border-color:var(--line)}
+body[data-theme=light] .nav button,body[data-theme=light] .crumb,body[data-theme=light] .subline,body[data-theme=light] .statlabel,body[data-theme=light] .sectionhead p,body[data-theme=light] .pagehead p{color:var(--muted)}
+body[data-theme=light] .nav button.active,body[data-theme=light] .nav button:hover{color:var(--chosen-text)}
+body[data-theme=light] .btn:not(.primary),body[data-theme=light] .iconbtn,body[data-theme=light] .qty button,
+body[data-theme=light] input,body[data-theme=light] select,body[data-theme=light] textarea,body[data-theme=light] .searchbox,
+body[data-theme=light] .modal,body[data-theme=light] .bubble.assistant{background:#fff;color:var(--text);border-color:var(--line)}
+body[data-theme=light] .sidebarfoot,body[data-theme=light] .tag,body[data-theme=light] .thumb,
+body[data-theme=light] .stat .staticon,body[data-theme=light] .footicon,body[data-theme=light] .emptyicon{background:#edf1f6;color:#41536b;border-color:#d6dce5}
+body[data-theme=light] .formgrid label,body[data-theme=light] .formlabel{color:#454d59}
+body[data-theme=light] .bubble.user{background:var(--chosen-soft);color:var(--text);border-color:var(--line)}
+body[data-theme=light] .selected-option{background:var(--chosen-soft)!important;color:var(--chosen-text)!important}
+body[data-theme=light] .notice,body[data-theme=light] .duplicate,body[data-theme=light] .soldtag{background:#f8eedc;color:#765224;border-color:#dfcba7}
 
 </style>
 </head>
@@ -509,8 +549,17 @@ initializeStorage();
 <script>
 // Sales and assistant extensions
 const originalNormalize = normalizeState;
+const defaultAppearance={theme:'dark',accent:'blue',density:'comfortable'};
+function cleanAppearance(a){
+ return {
+  theme:['dark','light'].includes(a?.theme)?a.theme:'dark',
+  accent:['blue','purple','teal','gray'].includes(a?.accent)?a.accent:'blue',
+  density:['comfortable','compact'].includes(a?.density)?a.density:'comfortable'
+ };
+}
 normalizeState = function(s) {
  const result = originalNormalize(s);
+ result.appearance=cleanAppearance(s.appearance);
  result.sales = Array.isArray(s.sales) ? s.sales.filter(x=>x && Number.isFinite(Number(x.quantity)) && Number(x.quantity)>0).map(x=>({
   id:String(x.id||uid()),productId:String(x.productId||''),name:String(x.name||'Part'),
   quantity:Math.floor(Number(x.quantity)),price:Math.max(0,Number(x.price)||0),date:Number(x.date)||Date.now()
@@ -518,15 +567,37 @@ normalizeState = function(s) {
  return result;
 };
 state.sales = state.sales || [];
-navs.push(['Sales','inventory'],['Assistant','chip']);
+state.appearance=cleanAppearance(state.appearance);
+navs.push(['Sales','inventory'],['Assistant','chip'],['Appearance','dashboard']);
 const originalRender=render;
 render=function(){
  state.sales=state.sales||[];
+ applyAppearance();
  originalRender();
  const c=document.getElementById('content');
  if(page==='Sales')c.innerHTML=salesView();
  if(page==='Assistant'){c.innerHTML=assistantView();drawMessages();}
+ if(page==='Appearance')c.innerHTML=appearanceView();
 };
+function applyAppearance(){
+ const a=cleanAppearance(state.appearance);
+ document.body.dataset.theme=a.theme;
+ document.body.dataset.accent=a.accent;
+ document.body.dataset.density=a.density;
+}
+function appearanceView(){
+ const a=cleanAppearance(state.appearance);
+ const choices=(key,values)=>values.map(([value,label])=>'<button class="btn '+(a[key]===value?'selected-option':'')+'" data-appearance-key="'+key+'" data-appearance-value="'+value+'" aria-pressed="'+(a[key]===value)+'">'+label+'</button>').join('');
+ return pageHead('Appearance','Choose how your workspace looks.')+
+ '<div class="panel appearance-panel"><h3>Theme</h3><div class="appearance-options">'+choices('theme',[['dark','Dark'],['light','Light']])+'</div>'+
+ '<h3>Accent color</h3><div class="appearance-options">'+choices('accent',[['blue','Blue'],['purple','Purple'],['teal','Teal'],['gray','Gray']])+'</div>'+
+ '<h3>Spacing</h3><div class="appearance-options">'+choices('density',[['comfortable','Comfortable'],['compact','Compact']])+'</div></div>';
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-appearance-key]');if(!b)return;
+ const key=b.dataset.appearanceKey,value=b.dataset.appearanceValue;
+ state.appearance=cleanAppearance({...state.appearance,[key]:value});save();render();toast('Appearance saved');
+});
 function simpleDashboard(){
  const total=state.products.reduce((a,p)=>a+p.quantity,0);
  const sold=state.products.filter(p=>p.quantity===0).length;
@@ -617,6 +688,7 @@ function assistantView(){
 function drawMessages(){
  const log=document.getElementById('chatlog');if(!log)return;
  log.innerHTML=chatMessages.map((m,i)=>'<div class="bubble '+(m.role==='user'?'user':'assistant')+'"><small>'+(m.role==='user'?'You':'Assistant')+'</small><div>'+esc(m.text)+'</div>'+
+ (m.choices&&!m.done?'<div class="proposal appearance-options">'+appearancePresets.map((p,j)=>'<button class="btn" data-preset="'+j+'" data-message="'+i+'">'+esc(p.label)+'</button>').join('')+'</div>':'')+
  (m.proposal&&!m.done?'<div class="proposal"><strong>Proposed change</strong><div>'+esc(describeProposal(m.proposal))+'</div><button class="btn primary" data-apply="'+i+'">Apply</button> <button class="btn" data-dismiss="'+i+'">Dismiss</button></div>':'')+'</div>').join('');
  log.scrollTop=log.scrollHeight;
 }
@@ -631,6 +703,7 @@ function findCategory(name){
  const c=state.categories.find(c=>norm(c)===norm(name));if(!c)throw Error('Category not found.');return c;
 }
 function describeProposal(p){
+ if(p.action==='appearance')return 'Set '+Object.entries(p.settings).map(([k,v])=>k+' to '+v).join(', ')+'.';
  if(p.action==='add_category')return 'Create category “'+p.name+'”.';
  if(p.action==='rename_category')return 'Rename “'+p.name+'” to “'+p.newName+'”.';
  if(p.action==='add_product')return 'Add '+p.quantity+' × '+p.name+' in '+p.category+'.';
@@ -642,6 +715,15 @@ function describeProposal(p){
 }
 function validateProposal(p){
  if(!p||typeof p!=='object')throw Error('No valid change was proposed.');
+ if(p.action==='appearance'){
+  const allowed={theme:['dark','light'],accent:['blue','purple','teal','gray'],density:['comfortable','compact']},settings={};
+  for(const [key,values] of Object.entries(allowed))if(p.settings?.[key]!==undefined){
+   if(!values.includes(p.settings[key]))throw Error('Choose a supported appearance setting.');
+   settings[key]=p.settings[key];
+  }
+  if(!Object.keys(settings).length)throw Error('Choose a theme, color or spacing.');
+  return {action:'appearance',settings};
+ }
  const name=String(p.name||'').trim();
  if(!name||name.length>160)throw Error('Provide a valid name.');
  if(p.action==='add_category'){
@@ -671,6 +753,7 @@ function validateProposal(p){
 }
 function applyProposal(proposal){
  const p=validateProposal(proposal);
+ if(p.action==='appearance'){state.appearance=cleanAppearance({...state.appearance,...p.settings});applyAppearance();}
  if(p.action==='add_category')state.categories.push(p.name);
  if(p.action==='rename_category'){
   state.categories=state.categories.map(c=>c===p.name?p.newName:c);
@@ -701,21 +784,45 @@ function parseCommand(text){
  if((m=text.match(/^add\s+(\d+)\s+(.+?)\s+in\s+(.+)$/i)))return {action:'add_product',quantity:Number(m[1]),name:m[2],category:m[3],price:0};
  return null;
 }
+const appearancePresets=[
+ {label:'Dark',settings:{theme:'dark'}},{label:'Light',settings:{theme:'light'}},
+ {label:'Purple accent',settings:{accent:'purple'}},{label:'Teal accent',settings:{accent:'teal'}},
+ {label:'Blue accent',settings:{accent:'blue'}},{label:'Gray accent',settings:{accent:'gray'}},
+ {label:'Compact spacing',settings:{density:'compact'}},{label:'Comfortable spacing',settings:{density:'comfortable'}}
+];
+function parseAppearance(text){
+ const t=text.toLowerCase();
+ if(!/\b(look|appearance|theme|colou?r|accent|spacing)\b|\b(dark|light)\s+mode\b|^(?:make it |set )?(?:dark|light|compact|comfortable|blue|purple|teal|gray)$/.test(t))return null;
+ const settings={};
+ if(/\bdark\b/.test(t))settings.theme='dark';
+ if(/\blight\b/.test(t))settings.theme='light';
+ for(const c of ['blue','purple','teal','gray'])if(new RegExp('\\b'+c+'\\b').test(t))settings.accent=c;
+ if(/\bcompact\b/.test(t))settings.density='compact';
+ if(/\bcomfortable\b/.test(t))settings.density='comfortable';
+ return Object.keys(settings).length?{action:'appearance',settings}:{choose:true};
+}
 async function askAssistant(text){
  if(aiBusy)return;
  chatMessages.push({role:'user',text});
  aiBusy=true;drawMessages();
  try{
+  const appearance=parseAppearance(text);
+  if(appearance){
+   chatMessages.push(appearance.choose?{role:'assistant',text:'Choose a theme, accent color or spacing below. You can also use Appearance in the sidebar.',choices:true}:{role:'assistant',text:'Please review this appearance change.',proposal:validateProposal(appearance)});
+   return;
+  }
   let proposed=parseCommand(text),reply='';
   if(!proposed&&localEngine){
    const context={categories:state.categories,products:state.products.map(p=>({name:p.name,brand:p.brand,model:p.model,quantity:p.quantity,price:p.price,category:p.category,location:p.location}))};
-   const system='You are a PC inventory assistant. Return one JSON object only. For changes use action and fields. Allowed actions: add_category(name), rename_category(name,newName), add_product(name,category,quantity,price,location), set_quantity(name,quantity), set_price(name,price), sell(name,quantity,price), delete_product(name). Use action "reply" and field "text" for questions or unclear requests. Never invent existing products. Ask for clarification when ambiguous. Inventory: '+JSON.stringify(context);
+   const system='You are a PC inventory assistant. Return a JSON object with an action field. Allowed actions: add_category(name), rename_category(name,newName), add_product(name,category,quantity,price,location), set_quantity(name,quantity), set_price(name,price), sell(name,quantity,price), delete_product(name), appearance(settings). For questions use {"action":"reply","text":"your answer"}. Example {"action":"add_category","name":"Monitors"}. Never invent existing products. Ask for clarification when ambiguous. Inventory: '+JSON.stringify(context);
    const history=chatMessages.slice(0,-1).slice(-6).map(m=>({role:m.role,content:m.text+(m.proposal?' '+describeProposal(m.proposal):'')}));
-   const result=await localEngine.chat.completions.create({messages:[{role:'system',content:system},...history,{role:'user',content:text}],temperature:0.1,max_tokens:300});
-   const raw=result.choices[0].message.content||'';
+   const result=await localEngine.chat.completions.create({messages:[{role:'system',content:system},...history,{role:'user',content:text}],temperature:0.1,max_tokens:512,response_format:{type:'json_object'}});
+   const raw=String(result?.choices?.[0]?.message?.content||'').trim();
    const start=raw.indexOf('{'),end=raw.lastIndexOf('}');
-   const parsed=JSON.parse(raw.slice(start,end+1));
-   if(parsed.action==='reply')reply=String(parsed.text||'Please clarify your request.');else proposed=parsed;
+   let parsed=null;
+   if(start>=0&&end>start){try{parsed=JSON.parse(raw.slice(start,end+1));}catch(e){}}
+   if(!parsed)reply=raw&&start<0?raw:'The local model did not return a complete reply. Please try a shorter request or use a direct command.';
+   else if(parsed.action==='reply')reply=String(parsed.text||'Please clarify your request.');else proposed=parsed;
   }
   if(proposed){
    const valid=validateProposal(proposed);
@@ -750,6 +857,11 @@ document.addEventListener('submit',e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.ai==='load'){loadLocalAI();return;}
+ if(b.dataset.preset!==undefined){
+  const m=chatMessages[Number(b.dataset.message)],preset=appearancePresets[Number(b.dataset.preset)];
+  if(m&&!m.done&&preset){m.done=true;chatMessages.push({role:'assistant',text:'Please review this appearance change.',proposal:validateProposal({action:'appearance',settings:preset.settings})});drawMessages();}
+  return;
+ }
  if(b.dataset.dismiss!==undefined){
   const m=chatMessages[Number(b.dataset.dismiss)];if(m)m.done=true;drawMessages();return;
  }
